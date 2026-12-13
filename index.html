@@ -634,9 +634,12 @@ function getHours(store,clock,meal){
   const canOrder=!!active&&time<kitchen;
   const windows=rows.map(([a,b])=>[Math.max(a,meal.start),Math.min(b,meal.end,kitchen)]).filter(([a,b])=>a<b);
   const state=active?'現在營業':!rows.length?'今天公休':!later?'今天已打烊':later===rows[0]?'尚未營業':'休息中';
-  const close=active&&Math.min(active[1],kitchen);
+  const tomorrow=active?.[1]===1440&&kitchen>=1440?parseDay(store.week?.[(dow+1)%7]):null;
+  const continues=tomorrow?.[0]?.[0]===0;
+  const fullDay=continues&&active[0]===0&&tomorrow[0][1]>=1440;
+  const close=active&&(continues?1440+tomorrow[0][1]:Math.min(active[1],kitchen));
   const soon=canOrder&&close-time<=20;
-  const next=active?(!canOrder?'廚房已收餐':active[1]>kitchen?toTime(kitchen)+' 廚房收餐':
+  const next=active?(!canOrder?'廚房已收餐':fullDay?'24 小時營業':continues?'營業到隔日 '+endLabel(tomorrow[0][1]):active[1]>kitchen?toTime(kitchen)+' 廚房收餐':
     later?endLabel(active[1])+' 休息，'+toTime(later[0])+' 再開':endLabel(active[1])+' 打烊'):
     later?toTime(later[0])+(later===rows[0]?' 開門':' 再開'):'';
   return {known:true,today:rows,open:!!active,canOrder,windows,state,next,close,soon,nextOpen:later?.[0],
